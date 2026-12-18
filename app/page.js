@@ -53,6 +53,9 @@ function SpinnerIcon({ className = "w-5 h-5 animate-spin" }) {
   );
 }
 
+const HERO_TITLE = "Prompt Analyzer & Optimizer";
+const HERO_WORDS = HERO_TITLE.split(" ");
+
 const SAMPLE_PROMPTS = [
   {
     title: "Code Review",
@@ -186,16 +189,26 @@ export default function Home() {
             <SparklesIcon className="w-5 h-5 text-blue-400" />
             <span>Powered by Google Gemini 2.5 Flash</span>
           </div>
-          <h1 className="text-3xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight bg-gradient-to-r from-white via-blue-100 to-purple-200 bg-clip-text text-transparent drop-shadow-sm">
-            Prompt Analyzer &amp; Optimizer
+          <h1 className="hero-3d-container text-3xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-[1.15] drop-shadow-sm">
+            {HERO_WORDS.map((word, idx) => (
+              <React.Fragment key={`${word}-${idx}`}>
+                <span
+                  className="hero-word-reveal bg-gradient-to-r from-white via-blue-100 to-purple-200 bg-clip-text text-transparent"
+                  style={{ animationDelay: `${idx * 100}ms` }}
+                >
+                  {word}
+                </span>
+                {idx < HERO_WORDS.length - 1 && " "}
+              </React.Fragment>
+            ))}
           </h1>
-          <p className="text-base sm:text-lg text-[#9aa0a6] max-w-2xl leading-relaxed font-normal">
+          <p className="hero-subtitle-reveal text-base sm:text-lg text-[#9aa0a6] max-w-2xl leading-relaxed font-normal">
             Elevate your prompts into production-grade instructions. Get an instant score, pinpointed weaknesses, and a masterfully restructured rewrite.
           </p>
         </header>
 
         {/* Input Card */}
-        <section className="bg-[#1e1f20] border border-[#303134] rounded-2xl p-5 sm:p-7 flex flex-col gap-4 shadow-xl">
+        <section className="hero-prompt-bar-reveal bg-[#1e1f20] border border-[#303134] rounded-2xl p-5 sm:p-7 flex flex-col gap-4 shadow-xl">
           <div className="flex items-center justify-between">
             <label htmlFor="prompt-input" className="text-sm font-semibold text-[#e3e3e8] flex items-center gap-2">
               <span>Your Raw Prompt</span>
