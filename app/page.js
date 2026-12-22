@@ -60,7 +60,20 @@ function SpinnerIcon({ className = "w-5 h-5 animate-spin" }) {
 }
 
 const HERO_TITLE = "Prompt Analyzer & Optimizer";
-const HERO_WORDS = HERO_TITLE.split(" ");
+const HERO_WORD_GROUPS = (() => {
+  let globalIndex = 0;
+  return HERO_TITLE.split(" ").map((word) => {
+    const chars = word.split("").map((char) => {
+      const item = { char: char === " " ? "\u00A0" : char, index: globalIndex };
+      globalIndex += 1;
+      return item;
+    });
+    // Advance global index for the inter-word space
+    const spaceIndex = globalIndex;
+    globalIndex += 1;
+    return { word, chars, spaceIndex };
+  });
+})();
 
 const SAMPLE_PROMPTS = [
   {
@@ -257,16 +270,38 @@ function AnalyzerWorkspace() {
             <SparklesIcon className="w-5 h-5 text-blue-400" />
             <span>Powered by Google Gemini 2.5 Flash</span>
           </div>
-          <h1 className="hero-3d-container text-3xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-[1.15] drop-shadow-sm">
-            {HERO_WORDS.map((word, idx) => (
-              <React.Fragment key={`${word}-${idx}`}>
+          <h1
+            aria-label={HERO_TITLE}
+            className="hero-3d-container text-3xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-[1.15] drop-shadow-sm"
+          >
+            {HERO_WORD_GROUPS.map((group, wordIdx) => (
+              <React.Fragment key={`${group.word}-${wordIdx}`}>
                 <span
-                  className="hero-word-reveal bg-gradient-to-r from-white via-blue-100 to-purple-200 bg-clip-text text-transparent"
-                  style={{ animationDelay: `${idx * 100}ms` }}
+                  aria-hidden="true"
+                  className="hero-word-group inline-block whitespace-nowrap"
                 >
-                  {word}
+                  {group.chars.map(({ char, index }) => (
+                    <span
+                      key={index}
+                      className="hero-letter-reveal bg-gradient-to-r from-white via-blue-100 to-purple-200 bg-clip-text text-transparent"
+                      style={{ animationDelay: `${index * 35}ms` }}
+                    >
+                      {char}
+                    </span>
+                  ))}
                 </span>
-                {idx < HERO_WORDS.length - 1 && " "}
+                {wordIdx < HERO_WORD_GROUPS.length - 1 && (
+                  <>
+                    <span
+                      aria-hidden="true"
+                      className="hero-letter-reveal"
+                      style={{ animationDelay: `${group.spaceIndex * 35}ms` }}
+                    >
+                      {"\u00A0"}
+                    </span>
+                    <wbr />
+                  </>
+                )}
               </React.Fragment>
             ))}
           </h1>

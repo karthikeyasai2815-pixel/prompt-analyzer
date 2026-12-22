@@ -53,27 +53,40 @@ body {
   transform-style: preserve-3d;
 }
 
-/* Word-by-word 3D opening reveal */
-@keyframes hero-word-3d-reveal {
+.hero-word-group {
+  display: inline-block;
+  white-space: nowrap;
+  transform-style: preserve-3d;
+}
+
+/* Letter-by-letter 3D opening reveal with brief Gemini shimmer */
+@keyframes hero-letter-3d-reveal {
   0% {
     opacity: 0;
-    transform: rotateX(-75deg) translateY(28px) translateZ(-40px);
+    transform: rotateX(-85deg) rotateY(15deg) translateY(24px) translateZ(-45px);
+    text-shadow: none;
+  }
+  65% {
+    opacity: 1;
+    text-shadow: 0 0 18px rgba(66, 133, 244, 0.75), 0 0 8px rgba(155, 114, 203, 0.5);
   }
   100% {
     opacity: 1;
-    transform: rotateX(0deg) translateY(0px) translateZ(0px);
+    transform: rotateX(0deg) rotateY(0deg) translateY(0px) translateZ(0px);
+    text-shadow: none;
   }
 }
 
-.hero-word-reveal {
+.hero-letter-reveal {
   display: inline-block;
-  transform-origin: 50% 65%;
+  transform-origin: bottom center;
   backface-visibility: hidden;
   will-change: transform, opacity;
-  animation: hero-word-3d-reveal 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: hero-letter-3d-reveal 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+  animation-fill-mode: both;
 }
 
-/* Subtle fade and lift entrance for subtitle and prompt input bar (~0.6s after load) */
+/* Subtle fade and lift entrance for subtitle and prompt input bar (~0.9s after load) */
 @keyframes hero-fade-lift {
   0% {
     opacity: 0;
@@ -87,22 +100,25 @@ body {
 
 .hero-subtitle-reveal {
   will-change: transform, opacity;
-  animation: hero-fade-lift 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.55s both;
+  animation: hero-fade-lift 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.85s;
+  animation-fill-mode: both;
 }
 
 .hero-prompt-bar-reveal {
   will-change: transform, opacity;
-  animation: hero-fade-lift 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.62s both;
+  animation: hero-fade-lift 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.92s;
+  animation-fill-mode: both;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hero-word-reveal,
+  .hero-letter-reveal,
   .hero-subtitle-reveal,
   .hero-prompt-bar-reveal,
   .animate-glow-drift {
     animation: none !important;
     opacity: 1 !important;
     transform: none !important;
+    text-shadow: none !important;
   }
 }
 
