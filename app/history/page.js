@@ -3,6 +3,7 @@
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import AuthGate from "@/components/AuthGate";
 import HeaderNav from "@/components/HeaderNav";
 import HistoryDetailModal from "@/components/HistoryDetailModal";
 import { useAuth } from "@/context/AuthContext";
@@ -85,7 +86,7 @@ function SparklesIcon({ className = "w-4 h-4" }) {
   );
 }
 
-export default function HistoryPage() {
+function HistoryWorkspace() {
   const router = useRouter();
   const { user } = useAuth();
   const { entries, toggleFavorite, deleteEntry, clearAll } = usePromptHistory();
@@ -473,5 +474,13 @@ export default function HistoryPage() {
         </div>
       )}
     </div>
+  );
+}
+
+export default function HistoryPage() {
+  return (
+    <AuthGate>
+      <HistoryWorkspace />
+    </AuthGate>
   );
 }

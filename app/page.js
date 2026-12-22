@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useRef, useEffect } from "react";
+import AuthGate from "@/components/AuthGate";
 import HeaderNav from "@/components/HeaderNav";
 import { usePromptHistory } from "@/hooks/usePromptHistory";
 import { consumePendingReloadEntry } from "@/lib/historyService";
@@ -78,7 +79,7 @@ const SAMPLE_PROMPTS = [
   },
 ];
 
-export default function Home() {
+function AnalyzerWorkspace() {
   const { addAnalysisEntry } = usePromptHistory();
   const [prompt, setPrompt] = useState("");
   const [isLoading, setIsLoading] = useState(false);
@@ -492,5 +493,13 @@ export default function Home() {
         Prompt Analyzer &amp; Optimizer &bull; Powered by Next.js, Tailwind CSS &amp; Google Gemini 2.5 Flash
       </footer>
     </div>
+  );
+}
+
+export default function Home() {
+  return (
+    <AuthGate>
+      <AnalyzerWorkspace />
+    </AuthGate>
   );
 }

@@ -69,7 +69,7 @@ function formatAuthError(err) {
   }
 }
 
-export default function AuthModal({ isOpen, onClose }) {
+export default function AuthModal({ isOpen, onClose, required = false }) {
   const { signInWithGoogle, signInWithEmail, signUpWithEmail, isConfigured } = useAuth();
   const [mode, setMode] = useState("signin"); // "signin" | "signup"
   const [email, setEmail] = useState("");
@@ -78,21 +78,22 @@ export default function AuthModal({ isOpen, onClose }) {
   const [error, setError] = useState(null);
 
   const handleClose = () => {
+    if (required) return;
     setError(null);
-    onClose();
+    onClose?.();
   };
 
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen || required) return;
     const handleKeyDown = (e) => {
       if (e.key === "Escape") {
         setError(null);
-        onClose();
+        onClose?.();
       }
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isOpen, onClose]);
+  }, [isOpen, required, onClose]);
 
   if (!isOpen) return null;
 
@@ -101,7 +102,7 @@ export default function AuthModal({ isOpen, onClose }) {
     setSubmitting(true);
     try {
       await signInWithGoogle();
-      handleClose();
+      if (!required) handleClose();
     } catch (err) {
       setError(formatAuthError(err));
     } finally {
@@ -125,7 +126,7 @@ export default function AuthModal({ isOpen, onClose }) {
       }
       setEmail("");
       setPassword("");
-      handleClose();
+      if (!required) handleClose();
     } catch (err) {
       setError(formatAuthError(err));
     } finally {
@@ -136,7 +137,7 @@ export default function AuthModal({ isOpen, onClose }) {
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4"
-      onClick={handleClose}
+      onClick={required ? undefined : handleClose}
       role="dialog"
       aria-modal="true"
       aria-labelledby="auth-modal-title"
@@ -145,16 +146,18 @@ export default function AuthModal({ isOpen, onClose }) {
         className="bg-[#1e1f20] border border-[#303134] rounded-2xl w-full max-w-md p-6 sm:p-7 shadow-2xl relative flex flex-col gap-5"
         onClick={(e) => e.stopPropagation()}
       >
-        <button
-          type="button"
-          onClick={handleClose}
-          aria-label="Close sign in dialog"
-          className="absolute top-4 right-4 p-1.5 rounded-lg text-[#9aa0a6] hover:text-white hover:bg-[#303134] transition-colors cursor-pointer"
-        >
-          <CloseIcon className="w-5 h-5" />
-        </button>
+        {!required && (
+          <button
+            type="button"
+            onClick={handleClose}
+            aria-label="Close sign in dialog"
+            className="absolute top-4 right-4 p-1.5 rounded-lg text-[#9aa0a6] hover:text-white hover:bg-[#303134] transition-colors cursor-pointer"
+          >
+            <CloseIcon className="w-5 h-5" />
+          </button>
+        )}
 
-        <div className="flex flex-col gap-1 pr-6">
+        <div className={`flex flex-col gap-1 ${required ? "" : "pr-6"}`}>
           <h2 id="auth-modal-title" className="text-xl font-bold text-white">
             {mode === "signin" ? "Sign in to Prompt Optimizer" : "Create your account"}
           </h2>
