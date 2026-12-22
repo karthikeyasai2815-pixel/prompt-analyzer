@@ -1,9 +1,11 @@
 "use client";
 
 import React, { useState, useRef, useEffect } from "react";
+import { addDoc, collection, serverTimestamp } from "firebase/firestore";
+import { db } from "@/lib/firebase";
+import { useAuth } from "@/context/AuthContext";
 import AuthGate from "@/components/AuthGate";
 import HeaderNav from "@/components/HeaderNav";
-import { usePromptHistory } from "@/hooks/usePromptHistory";
 import { consumePendingReloadEntry } from "@/lib/historyService";
 
 // Clean inline SVG icons with explicit width/height classes and attributes
@@ -80,7 +82,7 @@ const SAMPLE_PROMPTS = [
 ];
 
 function AnalyzerWorkspace() {
-  const { addAnalysisEntry } = usePromptHistory();
+  const { user } = useAuth();
   const [prompt, setPrompt] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState(null);
@@ -141,7 +143,36 @@ function AnalyzerWorkspace() {
       }
 
       setResult(data);
-      addAnalysisEntry(trimmed, data);
+
+      // Automatically save result to Cloud Firestore per logged-in user
+      if (user && db) {
+        try {
+          const originalScore = Math.max(0, Math.min(100, Math.round(Number(data.score) || 0)));
+          const optimizedScore = Math.max(
+            originalScore,
+            Math.min(98, Math.round(originalScore + (100 - originalScore) * 0.78))
+          );
+
+          await addDoc(collection(db, "users", user.uid, "prompts"), {
+            originalPrompt: trimmed,
+            optimizedPrompt: data.optimizedPrompt || data.best?.optimizedPrompt || "",
+            analysis: {
+              score: originalScore,
+              optimizedScore,
+              clarity: Math.min(99, Math.max(82, optimizedScore - 1)),
+              specificity: Math.min(99, Math.max(80, optimizedScore - 2)),
+              verdict: data.verdict || "Average",
+              weaknesses: data.weaknesses || data.mistakes || [],
+              winnerName: data.best?.winnerName || "Gemini",
+              reason: data.best?.reason || "",
+            },
+            isFavorite: false,
+            createdAt: serverTimestamp(),
+          });
+        } catch (firestoreErr) {
+          console.error("Failed to save prompt analysis to Firestore:", firestoreErr);
+        }
+      }
 
       setTimeout(() => {
         resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });

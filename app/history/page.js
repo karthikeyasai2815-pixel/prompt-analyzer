@@ -1,13 +1,23 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import AuthGate from "@/components/AuthGate";
+import {
+  collection,
+  deleteDoc,
+  doc,
+  onSnapshot,
+  orderBy,
+  query,
+  updateDoc,
+  writeBatch,
+} from "firebase/firestore";
+import { db } from "@/lib/firebase";
 import HeaderNav from "@/components/HeaderNav";
 import HistoryDetailModal from "@/components/HistoryDetailModal";
 import { useAuth } from "@/context/AuthContext";
-import { usePromptHistory } from "@/hooks/usePromptHistory";
+import { normalizeFirestorePromptDoc } from "@/hooks/usePromptHistory";
 import { setPendingReloadEntry } from "@/lib/historyService";
 
 function SearchIcon({ className = "w-4 h-4" }) {
@@ -86,16 +96,60 @@ function SparklesIcon({ className = "w-4 h-4" }) {
   );
 }
 
-function HistoryWorkspace() {
-  const router = useRouter();
-  const { user } = useAuth();
-  const { entries, toggleFavorite, deleteEntry, clearAll } = usePromptHistory();
+function SpinnerIcon({ className = "w-6 h-6 animate-spin" }) {
+  return (
+    <svg className={className} width="24" height="24" fill="none" viewBox="0 0 24 24">
+      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth={3.5} />
+      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+    </svg>
+  );
+}
 
+export default function HistoryPage() {
+  const router = useRouter();
+  const { user, loading: authLoading } = useAuth();
+
+  const [entries, setEntries] = useState([]);
+  const [loadingHistory, setLoadingHistory] = useState(true);
+  const [historyError, setHistoryError] = useState(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [filterMode, setFilterMode] = useState("all"); // "all" | "favorites"
   const [selectedEntryId, setSelectedEntryId] = useState(null);
   const [copiedId, setCopiedId] = useState(null);
   const [isClearConfirmOpen, setIsClearConfirmOpen] = useState(false);
+
+  // Redirect unauthenticated visitors to sign in
+  useEffect(() => {
+    if (!authLoading && !user) {
+      router.replace("/");
+    }
+  }, [authLoading, user, router]);
+
+  // Fetch logged-in user's saved prompts from Firestore ordered by createdAt desc
+  useEffect(() => {
+    if (!user || !db) {
+      return;
+    }
+
+    const promptsRef = collection(db, "users", user.uid, "prompts");
+    const promptsQuery = query(promptsRef, orderBy("createdAt", "desc"));
+
+    const unsubscribe = onSnapshot(
+      promptsQuery,
+      (snapshot) => {
+        setEntries(snapshot.docs.map(normalizeFirestorePromptDoc));
+        setHistoryError(null);
+        setLoadingHistory(false);
+      },
+      (err) => {
+        console.error("Failed to fetch Firestore prompt history:", err);
+        setHistoryError("Unable to load saved prompts from Cloud Firestore. Please try again.");
+        setLoadingHistory(false);
+      }
+    );
+
+    return () => unsubscribe();
+  }, [user]);
 
   const favoritesCount = useMemo(
     () => entries.filter((entry) => entry.isFavorite).length,
@@ -103,12 +157,12 @@ function HistoryWorkspace() {
   );
 
   const filteredEntries = useMemo(() => {
-    const query = searchQuery.trim().toLowerCase();
+    const queryText = searchQuery.trim().toLowerCase();
     return entries.filter((entry) => {
       if (filterMode === "favorites" && !entry.isFavorite) {
         return false;
       }
-      if (!query) return true;
+      if (!queryText) return true;
 
       const haystack = [
         entry.originalPrompt,
@@ -120,7 +174,7 @@ function HistoryWorkspace() {
         .join(" ")
         .toLowerCase();
 
-      return haystack.includes(query);
+      return haystack.includes(queryText);
     });
   }, [entries, filterMode, searchQuery]);
 
@@ -153,16 +207,70 @@ function HistoryWorkspace() {
     }
   };
 
+  const handleDeleteEntry = async (entryId) => {
+    if (!user || !db || !entryId) return;
+    try {
+      await deleteDoc(doc(db, "users", user.uid, "prompts", entryId));
+      if (selectedEntryId === entryId) {
+        setSelectedEntryId(null);
+      }
+    } catch (err) {
+      console.error("Failed to delete prompt from Firestore:", err);
+      setHistoryError("Failed to delete prompt entry. Please try again.");
+    }
+  };
+
+  const handleToggleFavorite = async (entryId) => {
+    if (!user || !db || !entryId) return;
+    const target = entries.find((item) => item.id === entryId);
+    if (!target) return;
+
+    try {
+      await updateDoc(doc(db, "users", user.uid, "prompts", entryId), {
+        isFavorite: !target.isFavorite,
+      });
+    } catch (err) {
+      console.error("Failed to update favorite status in Firestore:", err);
+    }
+  };
+
+  const handleConfirmClearAll = async () => {
+    if (!user || !db) return;
+    try {
+      const batch = writeBatch(db);
+      for (const entry of entries) {
+        batch.delete(doc(db, "users", user.uid, "prompts", entry.id));
+      }
+      await batch.commit();
+      setSelectedEntryId(null);
+      setIsClearConfirmOpen(false);
+    } catch (err) {
+      console.error("Failed to clear Firestore history:", err);
+      setHistoryError("Failed to clear all prompt history. Please try again.");
+      setIsClearConfirmOpen(false);
+    }
+  };
+
   const handleReloadIntoEditor = (entry) => {
     setPendingReloadEntry(entry);
     router.push("/");
   };
 
-  const handleConfirmClearAll = () => {
-    clearAll();
-    setSelectedEntryId(null);
-    setIsClearConfirmOpen(false);
-  };
+  if (authLoading || !user) {
+    return (
+      <div className="min-h-screen bg-[#131314] relative overflow-hidden text-slate-100 flex flex-col items-center justify-center px-4 font-sans">
+        <div className="gemini-ambient-glow animate-glow-drift pointer-events-none" />
+        <div className="relative z-10 flex flex-col items-center gap-4">
+          <div className="w-12 h-12 rounded-2xl bg-[#1e1f20] border border-[#303134] flex items-center justify-center shadow-xl">
+            <SpinnerIcon className="w-6 h-6 animate-spin text-blue-400" />
+          </div>
+          <p className="text-xs sm:text-sm font-medium text-[#9aa0a6] tracking-wide">
+            {authLoading ? "Checking session..." : "Redirecting to Sign In..."}
+          </p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-[#131314] relative overflow-hidden text-slate-100 flex flex-col font-sans">
@@ -180,11 +288,11 @@ function HistoryWorkspace() {
                 Prompt History
               </h1>
               <span className="px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-[#1e1f20] border border-[#303134] text-[#9aa0a6]">
-                {user ? `Scoped to ${user.email}` : "Guest Session"}
+                {user.email}
               </span>
             </div>
             <p className="text-sm text-[#9aa0a6]">
-              Review past prompt evaluations, inspect side-by-side improvements, and reload prompts to iterate further.
+              Synced to your Cloud Firestore account. Inspect past optimizations, copy rewrites, or reload prompts to iterate further.
             </p>
           </div>
 
@@ -199,6 +307,12 @@ function HistoryWorkspace() {
             </button>
           )}
         </header>
+
+        {historyError && (
+          <div className="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs sm:text-sm">
+            {historyError}
+          </div>
+        )}
 
         {/* Search & Filter Toolbar */}
         {entries.length > 0 && (
@@ -254,8 +368,22 @@ function HistoryWorkspace() {
           </section>
         )}
 
-        {/* Empty State (No history at all) */}
-        {entries.length === 0 ? (
+        {/* Loading Skeleton */}
+        {loadingHistory ? (
+          <section className="flex flex-col gap-3.5">
+            {[1, 2, 3].map((item) => (
+              <div
+                key={item}
+                className="bg-[#1e1f20] border border-[#303134] rounded-2xl p-5 flex flex-col gap-3 animate-pulse"
+              >
+                <div className="h-5 w-48 rounded-full bg-[#282a2c]" />
+                <div className="h-4 w-3/4 rounded bg-[#282a2c]" />
+                <div className="h-14 w-full rounded-xl bg-[#131314]" />
+              </div>
+            ))}
+          </section>
+        ) : entries.length === 0 ? (
+          /* Empty State (No history at all) */
           <section className="bg-[#1e1f20] border border-[#303134] rounded-2xl p-10 sm:p-14 text-center flex flex-col items-center justify-center gap-4 shadow-xl">
             <div className="w-16 h-16 rounded-2xl bg-[#131314] border border-[#303134] flex items-center justify-center text-blue-400">
               <HistoryEmptyIcon className="w-8 h-8" />
@@ -265,7 +393,7 @@ function HistoryWorkspace() {
                 No prompt history yet
               </h2>
               <p className="text-sm text-[#9aa0a6] leading-relaxed">
-                Every prompt you analyze and optimize is automatically saved here with its score improvement and full breakdown.
+                Every prompt you analyze and optimize is automatically saved to your account with its score improvement and full breakdown.
               </p>
             </div>
             <Link
@@ -368,7 +496,7 @@ function HistoryWorkspace() {
 
                       <button
                         type="button"
-                        onClick={() => toggleFavorite(entry.id)}
+                        onClick={() => handleToggleFavorite(entry.id)}
                         title={entry.isFavorite ? "Remove from Favorites" : "Add to Favorites"}
                         aria-label={entry.isFavorite ? "Unstar prompt" : "Star prompt"}
                         className={`p-1.5 rounded-lg border transition-all cursor-pointer ${
@@ -382,7 +510,7 @@ function HistoryWorkspace() {
 
                       <button
                         type="button"
-                        onClick={() => deleteEntry(entry.id)}
+                        onClick={() => handleDeleteEntry(entry.id)}
                         title="Delete entry"
                         aria-label="Delete history entry"
                         className="p-1.5 rounded-lg border border-[#303134] bg-[#131314] text-[#9aa0a6] hover:text-rose-300 hover:bg-rose-500/15 hover:border-rose-500/30 transition-all cursor-pointer"
@@ -428,8 +556,8 @@ function HistoryWorkspace() {
       <HistoryDetailModal
         entry={activeEntry}
         onClose={() => setSelectedEntryId(null)}
-        onToggleFavorite={toggleFavorite}
-        onDelete={deleteEntry}
+        onToggleFavorite={handleToggleFavorite}
+        onDelete={handleDeleteEntry}
         onReload={handleReloadIntoEditor}
         onCopy={handleCopyPrompt}
         isCopied={Boolean(activeEntry && copiedId === activeEntry.id)}
@@ -452,7 +580,7 @@ function HistoryWorkspace() {
               Clear all prompt history?
             </h2>
             <p className="text-sm text-[#9aa0a6] leading-relaxed">
-              This will permanently remove all {entries.length} saved prompt{entries.length === 1 ? "" : "s"} (including starred favorites) for {user ? user.email : "this browser session"}. This action cannot be undone.
+              This will permanently remove all {entries.length} saved prompt{entries.length === 1 ? "" : "s"} (including starred favorites) from your account ({user.email}). This action cannot be undone.
             </p>
             <div className="flex items-center justify-end gap-2.5 pt-2">
               <button
@@ -474,13 +602,5 @@ function HistoryWorkspace() {
         </div>
       )}
     </div>
-  );
-}
-
-export default function HistoryPage() {
-  return (
-    <AuthGate>
-      <HistoryWorkspace />
-    </AuthGate>
   );
 }
