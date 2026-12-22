@@ -1,6 +1,9 @@
 "use client";
 
-import React, { useState, useRef } from "react";
+import React, { useState, useRef, useEffect } from "react";
+import HeaderNav from "@/components/HeaderNav";
+import { usePromptHistory } from "@/hooks/usePromptHistory";
+import { consumePendingReloadEntry } from "@/lib/historyService";
 
 // Clean inline SVG icons with explicit width/height classes and attributes
 function SparklesIcon({ className = "w-5 h-5" }) {
@@ -76,12 +79,40 @@ const SAMPLE_PROMPTS = [
 ];
 
 export default function Home() {
+  const { addAnalysisEntry } = usePromptHistory();
   const [prompt, setPrompt] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState(null);
   const [result, setResult] = useState(null);
   const [copied, setCopied] = useState(false);
+  const [reloadedNotice, setReloadedNotice] = useState(false);
   const resultsRef = useRef(null);
+
+  useEffect(() => {
+    const staged = consumePendingReloadEntry();
+    if (!staged) return;
+
+    Promise.resolve().then(() => {
+      setPrompt(staged.originalPrompt || "");
+      if (staged.optimizedPrompt) {
+        setResult({
+          score: staged.metrics?.originalScore ?? 0,
+          verdict: staged.verdict || "Average",
+          weaknesses: staged.weaknesses || [],
+          mistakes: staged.weaknesses || [],
+          optimizedPrompt: staged.optimizedPrompt,
+          best: {
+            winnerName: staged.winnerName || "Gemini",
+            reason: staged.improvementsSummary || "",
+            optimizedPrompt: staged.optimizedPrompt,
+            score: staged.metrics?.originalScore ?? 0,
+          },
+          models: staged.models || undefined,
+        });
+      }
+      setReloadedNotice(true);
+    });
+  }, []);
 
   const handleAnalyze = async () => {
     const trimmed = prompt.trim();
@@ -93,6 +124,7 @@ export default function Home() {
     setIsLoading(true);
     setError(null);
     setCopied(false);
+    setReloadedNotice(false);
 
     try {
       const response = await fetch("/api/analyze", {
@@ -108,6 +140,7 @@ export default function Home() {
       }
 
       setResult(data);
+      addAnalysisEntry(trimmed, data);
 
       setTimeout(() => {
         resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -181,8 +214,11 @@ export default function Home() {
       {/* Gemini-style ambient glow layer */}
       <div className="gemini-ambient-glow animate-glow-drift pointer-events-none" />
 
+      {/* Top Navigation & Auth Bar */}
+      <HeaderNav />
+
       {/* Main container */}
-      <main className="flex-1 max-w-4xl w-full mx-auto px-4 py-10 sm:py-16 flex flex-col gap-8 relative z-10">
+      <main className="flex-1 max-w-4xl w-full mx-auto px-4 pt-5 pb-10 sm:pt-10 sm:pb-16 flex flex-col gap-8 relative z-10">
         {/* Header section */}
         <header className="text-center flex flex-col items-center gap-3.5">
           <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-blue-500/10 border border-blue-400/20 text-blue-300 text-xs font-semibold tracking-wide uppercase">
@@ -225,6 +261,20 @@ export default function Home() {
               </button>
             )}
           </div>
+
+          {reloadedNotice && (
+            <div className="px-3.5 py-2 rounded-xl bg-blue-500/10 border border-blue-400/25 text-blue-300 text-xs flex items-center justify-between gap-2">
+              <span>Loaded from your Prompt History. Edit the prompt below and re-analyze to iterate.</span>
+              <button
+                type="button"
+                onClick={() => setReloadedNotice(false)}
+                className="text-blue-300 hover:text-white font-semibold cursor-pointer"
+                aria-label="Dismiss notice"
+              >
+                &times;
+              </button>
+            </div>
+          )}
 
           <textarea
             id="prompt-input"
