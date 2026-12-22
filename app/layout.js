@@ -14,7 +14,7 @@ const geistMono = Geist_Mono({
 
 export const metadata = {
   title: "Prompt Analyzer & Optimizer",
-  description: "Craft production-ready AI prompts with automated scoring, flaw detection, and Gemini-powered optimization.",
+  description: "Craft production-ready AI prompts with automated scoring, flaw detection, and intelligent AI optimization.",
 };
 
 export default function RootLayout({ children }) {

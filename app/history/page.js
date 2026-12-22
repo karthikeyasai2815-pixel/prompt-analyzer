@@ -449,7 +449,7 @@ export default function HistoryPage() {
                         {delta > 0 ? ` (+${delta})` : ""}
                       </span>
                       <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#4285f4]/15 text-blue-300 border border-[#4285f4]/25">
-                        {entry.winnerName || "Gemini"}
+                        {entry.winnerName || "AI Optimized"}
                       </span>
                       <span className="text-xs text-[#9aa0a6]">
                         {entry.formattedDate}
@@ -549,7 +549,7 @@ export default function HistoryPage() {
 
       {/* Footer */}
       <footer className="w-full border-t border-[#303134] py-6 text-center text-xs text-[#9aa0a6] relative z-10">
-        Prompt Analyzer &amp; Optimizer &bull; Powered by Next.js, Tailwind CSS &amp; Google Gemini 2.5 Flash
+        Prompt Analyzer &amp; Optimizer &bull; Powered by Next.js &amp; Tailwind CSS
       </footer>
 
       {/* Side-by-Side Detail Modal */}

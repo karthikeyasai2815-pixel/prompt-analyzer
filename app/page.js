@@ -105,7 +105,7 @@ function AnalyzerWorkspace() {
           mistakes: staged.weaknesses || [],
           optimizedPrompt: staged.optimizedPrompt,
           best: {
-            winnerName: staged.winnerName || "Gemini",
+            winnerName: staged.winnerName || "AI Optimized",
             reason: staged.improvementsSummary || "",
             optimizedPrompt: staged.optimizedPrompt,
             score: staged.metrics?.originalScore ?? 0,
@@ -163,7 +163,7 @@ function AnalyzerWorkspace() {
               specificity: Math.min(99, Math.max(80, optimizedScore - 2)),
               verdict: data.verdict || "Average",
               weaknesses: data.weaknesses || data.mistakes || [],
-              winnerName: data.best?.winnerName || "Gemini",
+              winnerName: data.best?.winnerName || "AI Optimized",
               reason: data.best?.reason || "",
             },
             isFavorite: false,
@@ -255,7 +255,7 @@ function AnalyzerWorkspace() {
         <header className="text-center flex flex-col items-center gap-3.5">
           <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-blue-500/10 border border-blue-400/20 text-blue-300 text-xs font-semibold tracking-wide uppercase">
             <SparklesIcon className="w-5 h-5 text-blue-400" />
-            <span>Powered by Google Gemini 2.5 Flash</span>
+            <span>AI-Powered Prompt Engineering</span>
           </div>
           <Animated3DText
             as="h1"
@@ -336,7 +336,7 @@ function AnalyzerWorkspace() {
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-3 border-t border-[#303134]">
             <div className="flex items-center gap-2 text-xs text-[#9aa0a6]">
               <span className="inline-block w-2 h-2 rounded-full bg-blue-400 animate-pulse"></span>
-              <span>Gemini 2.5 Flash Prompt Engineering Engine</span>
+              <span>AI Prompt Engineering Engine</span>
             </div>
 
             <div className="flex items-center gap-3">
@@ -472,7 +472,7 @@ function AnalyzerWorkspace() {
                     Optimized Production-Ready Prompt
                   </h3>
                   <span className="hidden sm:inline-block text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[#4285f4]/15 text-[#8ab4f8] border border-[#4285f4]/30">
-                    Gemini 2.5 Flash
+                    AI Optimized
                   </span>
                 </div>
 
@@ -515,7 +515,7 @@ function AnalyzerWorkspace() {
 
       {/* Footer */}
       <footer className="w-full border-t border-[#303134] py-6 text-center text-xs text-[#9aa0a6] relative z-10">
-        Prompt Analyzer &amp; Optimizer &bull; Powered by Next.js, Tailwind CSS &amp; Google Gemini 2.5 Flash
+        Prompt Analyzer &amp; Optimizer &bull; Powered by Next.js &amp; Tailwind CSS
       </footer>
     </div>
   );

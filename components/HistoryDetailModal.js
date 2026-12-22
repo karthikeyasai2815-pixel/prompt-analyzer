@@ -114,7 +114,7 @@ export default function HistoryDetailModal({
                 Prompt Optimization Breakdown
               </h2>
               <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#4285f4]/15 text-blue-300 border border-[#4285f4]/30">
-                {entry.winnerName || "Gemini"}
+                {entry.winnerName || "AI Optimized"}
               </span>
               <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
                 {originalScore} &rarr; {optimizedScore}

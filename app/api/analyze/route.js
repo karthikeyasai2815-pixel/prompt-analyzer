@@ -150,7 +150,7 @@ export async function POST(req) {
       return Response.json(
         {
           error:
-            "GEMINI_API_KEY is not configured. Please set GEMINI_API_KEY in your .env.local file.",
+            "AI service is not configured on the server. Please check your server environment configuration.",
         },
         { status: 500 }
       );
@@ -265,14 +265,14 @@ export async function POST(req) {
 
     // Only return an error if all models in the fallback list fail
     if (!parsedResult || !parsedResult.models) {
-      console.error("All Gemini models failed:", lastError);
+      console.error("All AI models failed:", lastError);
       const isOverload = is503Error(lastError);
       return Response.json(
         {
           error: isOverload
-            ? "Gemini models are currently experiencing high demand. Please try again in a few moments."
+            ? "Our AI engine is currently experiencing high demand. Please try again in a few moments."
             : lastError?.message ||
-              "Failed to analyze and optimize prompt. All models failed.",
+              "Failed to analyze and optimize prompt. Please try again.",
         },
         { status: isOverload ? 503 : 502 }
       );

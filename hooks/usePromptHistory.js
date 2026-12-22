@@ -72,7 +72,7 @@ export function normalizeFirestorePromptDoc(docSnap) {
         : safeOriginalScore >= 50
         ? "Average"
         : "Needs Improvement"),
-    winnerName: analysis.winnerName || "Gemini",
+    winnerName: analysis.winnerName || "AI Optimized",
     improvementsSummary,
     weaknesses,
     isFavorite: Boolean(data.isFavorite),
