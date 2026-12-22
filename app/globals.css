@@ -110,10 +110,56 @@ body {
   animation-fill-mode: both;
 }
 
+/* Auth Modal 3D entrance & staggered form reveal */
+.auth-3d-backdrop {
+  perspective: 1000px;
+}
+
+@keyframes auth-card-3d-in {
+  0% {
+    opacity: 0;
+    transform: translateY(20px) rotateX(-8deg);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0px) rotateX(0deg);
+  }
+}
+
+.auth-card-3d-enter {
+  transform-style: preserve-3d;
+  transform-origin: center top;
+  will-change: transform, opacity;
+  animation: auth-card-3d-in 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+  animation-fill-mode: both;
+}
+
+.auth-subtitle-reveal {
+  will-change: transform, opacity;
+  animation: hero-fade-lift 0.45s cubic-bezier(0.22, 1, 0.36, 1) 0.45s;
+  animation-fill-mode: both;
+}
+
+.auth-google-reveal {
+  will-change: transform, opacity;
+  animation: hero-fade-lift 0.45s cubic-bezier(0.22, 1, 0.36, 1) 0.72s;
+  animation-fill-mode: both;
+}
+
+.auth-form-reveal {
+  will-change: transform, opacity;
+  animation: hero-fade-lift 0.45s cubic-bezier(0.22, 1, 0.36, 1) 0.84s;
+  animation-fill-mode: both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .hero-letter-reveal,
   .hero-subtitle-reveal,
   .hero-prompt-bar-reveal,
+  .auth-card-3d-enter,
+  .auth-subtitle-reveal,
+  .auth-google-reveal,
+  .auth-form-reveal,
   .animate-glow-drift {
     animation: none !important;
     opacity: 1 !important;

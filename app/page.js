@@ -6,6 +6,7 @@ import { db } from "@/lib/firebase";
 import { useAuth } from "@/context/AuthContext";
 import AuthGate from "@/components/AuthGate";
 import HeaderNav from "@/components/HeaderNav";
+import Animated3DText from "@/components/Animated3DText";
 import { consumePendingReloadEntry } from "@/lib/historyService";
 
 // Clean inline SVG icons with explicit width/height classes and attributes
@@ -60,20 +61,6 @@ function SpinnerIcon({ className = "w-5 h-5 animate-spin" }) {
 }
 
 const HERO_TITLE = "Prompt Analyzer & Optimizer";
-const HERO_WORD_GROUPS = (() => {
-  let globalIndex = 0;
-  return HERO_TITLE.split(" ").map((word) => {
-    const chars = word.split("").map((char) => {
-      const item = { char: char === " " ? "\u00A0" : char, index: globalIndex };
-      globalIndex += 1;
-      return item;
-    });
-    // Advance global index for the inter-word space
-    const spaceIndex = globalIndex;
-    globalIndex += 1;
-    return { word, chars, spaceIndex };
-  });
-})();
 
 const SAMPLE_PROMPTS = [
   {
@@ -270,41 +257,13 @@ function AnalyzerWorkspace() {
             <SparklesIcon className="w-5 h-5 text-blue-400" />
             <span>Powered by Google Gemini 2.5 Flash</span>
           </div>
-          <h1
-            aria-label={HERO_TITLE}
-            className="hero-3d-container text-3xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-[1.15] drop-shadow-sm"
-          >
-            {HERO_WORD_GROUPS.map((group, wordIdx) => (
-              <React.Fragment key={`${group.word}-${wordIdx}`}>
-                <span
-                  aria-hidden="true"
-                  className="hero-word-group inline-block whitespace-nowrap"
-                >
-                  {group.chars.map(({ char, index }) => (
-                    <span
-                      key={index}
-                      className="hero-letter-reveal bg-gradient-to-r from-white via-blue-100 to-purple-200 bg-clip-text text-transparent"
-                      style={{ animationDelay: `${index * 35}ms` }}
-                    >
-                      {char}
-                    </span>
-                  ))}
-                </span>
-                {wordIdx < HERO_WORD_GROUPS.length - 1 && (
-                  <>
-                    <span
-                      aria-hidden="true"
-                      className="hero-letter-reveal"
-                      style={{ animationDelay: `${group.spaceIndex * 35}ms` }}
-                    >
-                      {"\u00A0"}
-                    </span>
-                    <wbr />
-                  </>
-                )}
-              </React.Fragment>
-            ))}
-          </h1>
+          <Animated3DText
+            as="h1"
+            text={HERO_TITLE}
+            className="text-3xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-[1.15] drop-shadow-sm"
+            charClassName="bg-gradient-to-r from-white via-blue-100 to-purple-200 bg-clip-text text-transparent"
+            staggerMs={35}
+          />
           <p className="hero-subtitle-reveal text-base sm:text-lg text-[#9aa0a6] max-w-2xl leading-relaxed font-normal">
             Elevate your prompts into production-grade instructions. Get an instant score, pinpointed weaknesses, and a masterfully restructured rewrite.
           </p>

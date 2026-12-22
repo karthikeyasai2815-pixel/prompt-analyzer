@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import { useAuth } from "@/context/AuthContext";
+import Animated3DText from "@/components/Animated3DText";
 
 function GoogleIcon({ className = "w-5 h-5" }) {
   return (
@@ -134,16 +135,21 @@ export default function AuthModal({ isOpen, onClose, required = false }) {
     }
   };
 
+  const authHeading =
+    mode === "signin"
+      ? "Sign in to Prompt Optimizer"
+      : "Create your Prompt Optimizer account";
+
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4"
+      className="auth-3d-backdrop fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4"
       onClick={required ? undefined : handleClose}
       role="dialog"
       aria-modal="true"
       aria-labelledby="auth-modal-title"
     >
       <div
-        className="bg-[#1e1f20] border border-[#303134] rounded-2xl w-full max-w-md p-6 sm:p-7 shadow-2xl relative flex flex-col gap-5"
+        className="auth-card-3d-enter bg-[#1e1f20] border border-[#303134] rounded-2xl w-full max-w-md p-6 sm:p-7 shadow-2xl relative flex flex-col gap-5"
         onClick={(e) => e.stopPropagation()}
       >
         {!required && (
@@ -157,11 +163,17 @@ export default function AuthModal({ isOpen, onClose, required = false }) {
           </button>
         )}
 
-        <div className={`flex flex-col gap-1 ${required ? "" : "pr-6"}`}>
-          <h2 id="auth-modal-title" className="text-xl font-bold text-white">
-            {mode === "signin" ? "Sign in to Prompt Optimizer" : "Create your account"}
-          </h2>
-          <p className="text-xs sm:text-sm text-[#9aa0a6]">
+        <div className={`flex flex-col gap-1.5 ${required ? "" : "pr-6"}`}>
+          <Animated3DText
+            key={mode}
+            as="h2"
+            id="auth-modal-title"
+            text={authHeading}
+            className="text-xl sm:text-2xl font-bold leading-snug"
+            charClassName="bg-gradient-to-r from-white via-blue-100 to-purple-200 bg-clip-text text-transparent"
+            staggerMs={35}
+          />
+          <p key={`sub-${mode}`} className="auth-subtitle-reveal text-xs sm:text-sm text-[#9aa0a6]">
             {mode === "signin"
               ? "Access your personalized prompt optimization workspace."
               : "Sign up with Google or email and password to get started."}
@@ -207,27 +219,29 @@ export default function AuthModal({ isOpen, onClose, required = false }) {
         </div>
 
         {/* Google Sign-In Button */}
-        <button
-          type="button"
-          onClick={handleGoogleSignIn}
-          disabled={submitting}
-          className="w-full py-2.5 px-4 rounded-xl bg-[#131314] hover:bg-[#282a2c] border border-[#3c4043] hover:border-[#5f6368] text-[#e3e3e8] text-sm font-medium flex items-center justify-center gap-2.5 transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
-        >
-          <GoogleIcon className="w-5 h-5" />
-          <span>Continue with Google</span>
-        </button>
+        <div className="auth-google-reveal flex flex-col gap-5">
+          <button
+            type="button"
+            onClick={handleGoogleSignIn}
+            disabled={submitting}
+            className="w-full py-2.5 px-4 rounded-xl bg-[#131314] hover:bg-[#282a2c] border border-[#3c4043] hover:border-[#5f6368] text-[#e3e3e8] text-sm font-medium flex items-center justify-center gap-2.5 transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+          >
+            <GoogleIcon className="w-5 h-5" />
+            <span>Continue with Google</span>
+          </button>
 
-        {/* Divider */}
-        <div className="flex items-center gap-3">
-          <div className="h-px flex-1 bg-[#303134]" />
-          <span className="text-[11px] uppercase tracking-wider text-[#9aa0a6] font-medium">
-            or with email
-          </span>
-          <div className="h-px flex-1 bg-[#303134]" />
+          {/* Divider */}
+          <div className="flex items-center gap-3">
+            <div className="h-px flex-1 bg-[#303134]" />
+            <span className="text-[11px] uppercase tracking-wider text-[#9aa0a6] font-medium">
+              or with email
+            </span>
+            <div className="h-px flex-1 bg-[#303134]" />
+          </div>
         </div>
 
         {/* Email & Password Form */}
-        <form onSubmit={handleEmailSubmit} className="flex flex-col gap-3.5">
+        <form onSubmit={handleEmailSubmit} className="auth-form-reveal flex flex-col gap-3.5">
           <div className="flex flex-col gap-1.5">
             <label htmlFor="auth-email" className="text-xs font-medium text-[#bdc1c6]">
               Email address
